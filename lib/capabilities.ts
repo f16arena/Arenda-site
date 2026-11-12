@@ -295,6 +295,7 @@ export async function getAllowedCapabilitiesForUser({
     role,
     isPlatformOwner,
     planFeatures: features,
+    orgId,
   })
 }
 
@@ -321,8 +322,12 @@ export async function getAllowedSectionsForUser({
 }) {
   if (role === "OWNER" || isPlatformOwner) return [...SECTIONS]
 
-  const organizationId = orgId ?? (await auth())?.user?.organizationId ?? null
-  const sections = new Set(await getAllowedSections(role, organizationId))
+  // undefined — «не передали, возьми из сессии»; null — «организации нет».
+  // Различие важно: из кеша (unstable_cache) auth() вызывать нельзя.
+  const organizationId = orgId !== undefined ? orgId : ((await auth())?.user?.organizationId ?? null)
+  const sections = organizationId
+    ? new Set(await getAllowedSections(role, organizationId))
+    : new Set<Section>()
   const userRole = userCapabilityRole(userId)
   const overrides = await db.rolePermission.findMany({
     where: { organizationId: organizationId ?? "__none__", role: userRole },
@@ -401,7 +406,7 @@ async function resolveActionCapabilities({
   }
 
   const userRole = userCapabilityRole(userId)
-  const organizationId = orgId ?? (await auth())?.user?.organizationId ?? null
+  const organizationId = orgId !== undefined ? orgId : ((await auth())?.user?.organizationId ?? null)
   const rows = await db.rolePermission.findMany({
     where: { organizationId: organizationId ?? "__none__", role: { in: [role, userRole] } },
     select: { role: true, section: true, canView: true, canEdit: true },

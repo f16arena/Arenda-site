@@ -85,9 +85,12 @@ export const getCachedAdminShellBuildings = unstable_cache(
 )
 
 export const getCachedAdminShellSections = unstable_cache(
-  async (userId: string, role: string, isPlatformOwner: boolean): Promise<Section[]> => {
+  // orgId передаётся аргументом: внутри unstable_cache нельзя звать auth()
+  // (Next бросает ошибку на headers()), а без orgId права искали его именно так —
+  // и /admin падал у всех, кроме владельца.
+  async (userId: string, role: string, isPlatformOwner: boolean, orgId: string | null): Promise<Section[]> => {
     if (isOwnerLike(role, isPlatformOwner)) return [...SECTIONS]
-    return getAllowedSectionsForUser({ userId, role, isPlatformOwner })
+    return getAllowedSectionsForUser({ userId, role, isPlatformOwner, orgId })
   },
   ["admin-shell-sections"],
   { revalidate: 60, tags: [ADMIN_SHELL_CACHE_TAG] },

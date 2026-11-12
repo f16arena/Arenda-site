@@ -175,7 +175,7 @@ async function SidebarChrome({
           { source: "admin.layout.accessibleBuildings", route: "/admin", orgId: currentOrgId, userId },
         )
       : Promise.resolve([] as Array<{ id: string; name: string; address: string }>),
-    getCachedAdminShellSections(userId, role, isPlatformOwner),
+    getCachedAdminShellSections(userId, role, isPlatformOwner, currentOrgId),
     getCachedAdminShellCapabilities(userId, role, isPlatformOwner, currentOrgId),
     currentOrgId
       ? safeServerValue(
