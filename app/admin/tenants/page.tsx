@@ -221,6 +221,7 @@ export default async function TenantsPage(props: TenantsPageProps) {
             )}
             {allowedCapabilities.has("tenants.create") && (
               <MoveInTenantButton
+                buildingId={buildingId}
                 vacantSpaces={vacantSpaces
                   .filter((sp) => sp.kind === "RENTABLE")
                   .map((sp) => ({

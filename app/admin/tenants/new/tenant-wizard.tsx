@@ -38,10 +38,13 @@ const RENTAL_TERMS_FIELDS = [
 export function TenantWizard({
   vacantSpaces,
   initialSpaceId,
+  defaultBuildingId,
   onClose,
 }: {
   vacantSpaces: WizardSpace[]
   initialSpaceId?: string
+  /** Здание для арендатора без помещения (текущее выбранное). Без него карточка не видна в конструкторе договоров. */
+  defaultBuildingId?: string | null
   /** Задан — мастер открыт в окне: есть кнопка «Закрыть», без заголовка страницы */
   onClose?: () => void
 }) {
@@ -403,6 +406,9 @@ export function TenantWizard({
             {t("adminTenants.wizard.rentSection")}
           </p>
           <input type="hidden" name="rentMode" value={rentMode} />
+          {selectedSpaceIds.length === 0 && (buildingFilter || defaultBuildingId) && (
+            <input type="hidden" name="buildingId" value={buildingFilter || defaultBuildingId || ""} />
+          )}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {([
               ["FLOOR", t("adminTenants.wizard.rentModes.floor")],

@@ -21,7 +21,7 @@ type WizardSpace = {
   buildingName: string
 }
 
-export function MoveInTenantButton({ vacantSpaces }: { vacantSpaces: WizardSpace[] }) {
+export function MoveInTenantButton({ vacantSpaces, buildingId }: { vacantSpaces: WizardSpace[]; buildingId?: string | null }) {
   const { t } = useT()
   const [open, setOpen] = useState(false)
   const router = useRouter()
@@ -44,7 +44,7 @@ export function MoveInTenantButton({ vacantSpaces }: { vacantSpaces: WizardSpace
         title={t("adminTenants.wizard.openButton")}
         className="w-full max-w-5xl rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900"
       >
-        <TenantWizard vacantSpaces={vacantSpaces} onClose={() => { setOpen(false); router.refresh() }} />
+        <TenantWizard vacantSpaces={vacantSpaces} defaultBuildingId={buildingId} onClose={() => { setOpen(false); router.refresh() }} />
       </ModalShell>
     </>
   )

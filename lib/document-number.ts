@@ -116,3 +116,17 @@ export async function applyDocNumberStart(orgId: string, documentType: string, s
 export async function nextContractNumber(orgId: string): Promise<string> {
   return nextDocumentNumber(orgId, "CONTRACT")
 }
+
+/**
+ * Какой номер договора будет выдан следующим — без сдвига счётчика.
+ * Только для предпросмотра в конструкторе: иначе каждое открытие конструктора
+ * «съедало» номер, и в нумерации появлялись дыры.
+ */
+export async function peekContractNumber(orgId: string): Promise<string> {
+  const counter = await db.documentCounter.findUnique({
+    where: { organizationId_documentType: { organizationId: orgId, documentType: "CONTRACT" } },
+    select: { nextNumber: true },
+  })
+  if (counter) return pad(counter.nextNumber)
+  return pad(Math.max((await maxIssued(orgId, "CONTRACT")) + 1, await startFloor(orgId, "CONTRACT")))
+}

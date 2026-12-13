@@ -9,6 +9,7 @@ import { getAccessibleBuildingIdsForSession } from "@/lib/building-access"
 import { Breadcrumbs } from "@/components/layout/breadcrumbs"
 import { getT } from "@/lib/i18n/server"
 import { TenantWizard } from "./tenant-wizard"
+import { getCurrentBuildingId } from "@/lib/current-building"
 
 /**
  * Мастер заселения: контакты и компания → помещение и условия → договор.
@@ -21,6 +22,10 @@ export default async function NewTenantWizardPage({ searchParams }: { searchPara
   const { orgId } = await requireOrgAccess()
   const { space: presetSpaceId } = await searchParams
   const visibleBuildingIds = await getAccessibleBuildingIdsForSession(orgId)
+  const currentBuildingId = await getCurrentBuildingId()
+  const defaultBuildingId = currentBuildingId && visibleBuildingIds.includes(currentBuildingId)
+    ? currentBuildingId
+    : visibleBuildingIds.length === 1 ? visibleBuildingIds[0] : null
 
   const vacantSpaces = await db.space.findMany({
     where: {
@@ -52,6 +57,7 @@ export default async function NewTenantWizardPage({ searchParams }: { searchPara
         ]}
       />
       <TenantWizard
+        defaultBuildingId={defaultBuildingId}
         initialSpaceId={presetSpaceId && vacantSpaces.some((s) => s.id === presetSpaceId) ? presetSpaceId : undefined}
         vacantSpaces={vacantSpaces.map((s) => ({
           id: s.id,

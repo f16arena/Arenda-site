@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 import { auth } from "@/auth"
 import { revalidatePath } from "next/cache"
 import { requireOrgAccess } from "@/lib/org"
-import { nextContractNumber } from "@/lib/document-number"
+import { nextContractNumber, peekContractNumber } from "@/lib/document-number"
 import { requireCapabilityAndFeature } from "@/lib/capabilities"
 import { Prisma } from "@/app/generated/prisma/client"
 import { tenantScope, contractScope } from "@/lib/tenant-scope"
@@ -435,7 +435,7 @@ export async function getNextContractNumber(): Promise<{ ok: boolean; number?: s
   try {
     await requireCapabilityAndFeature("documents.create")
     const { orgId } = await requireOrgAccess()
-    return { ok: true, number: await nextContractNumber(orgId) }
+    return { ok: true, number: await peekContractNumber(orgId) }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : t("actions.docBuilders.numberFailed") }
   }
@@ -499,6 +499,9 @@ export async function createContractFromBuilder(
       // «Б/Н» печатается в шапке договора — это документ, а не интерфейс.
       number = rawNum && rawNum !== "___" ? rawNum : "Б/Н"
     }
+    // Номер в тексте и в снимке должен совпадать с выданным: предпросмотр мог
+    // показать другой (счётчик успели сдвинуть), а договор печатается из state.
+    builderState = { ...builderState, meta: { ...builderState.meta, contractNumber: number } }
     const contract = await db.contract.create({
       data: {
         tenantId,
