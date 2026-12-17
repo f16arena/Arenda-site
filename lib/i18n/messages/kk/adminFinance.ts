@@ -409,6 +409,7 @@ export const adminFinance: typeof ru = {
     },
   },
   import: {
+    skippedOutgoing: "Шығыс төлемдер өткізіліп жіберілді: {count}",
     title: "Банк үзіндісіндегі төлемдер",
     subtitle: "Kaspi Business немесе Halyk Online CSV файлы. Төлем мақсатындағы БСН/ЖСН бойынша жалға алушы табылады.",
     columnsLine1: "Күні, сомасы және төлем мақсаты — банк файлындағыдай, ештеңе өзгертудің қажеті жоқ.",

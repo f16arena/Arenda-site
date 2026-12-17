@@ -1,7 +1,5 @@
 export const dynamic = "force-dynamic"
 
-import { RouteTabs } from "@/components/ui/route-tabs"
-import { financeTabs } from "@/lib/hub-tabs"
 import { db } from "@/lib/db"
 import Link from "next/link"
 import { Repeat, ArrowLeft } from "lucide-react"
@@ -97,7 +95,6 @@ export default async function RecurringExpensesPage() {
 
   return (
     <div className="space-y-5">
-      <RouteTabs items={financeTabs(t)} className="mb-2" />
       <PageHeader
         icon={Repeat}
         title={t("adminFinance.recurring.title")}

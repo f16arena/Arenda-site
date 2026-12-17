@@ -30,13 +30,6 @@ export function healthTabs(t: TabsTranslator): RouteTab[] {
   ]
 }
 
-export function documentsTabs(t: TabsTranslator): RouteTab[] {
-  return [
-    { href: "/admin/documents", label: t("adminRefs.tabs.documents.all") },
-    { href: "/admin/contracts", label: t("adminRefs.tabs.documents.contracts") },
-  ]
-}
-
 export function importTabs(t: TabsTranslator): RouteTab[] {
   return [
     { href: "/admin/import/tenants", label: t("adminRefs.tabs.importData.tenants") },
@@ -52,24 +45,5 @@ export function historyTabs(t: TabsTranslator): RouteTab[] {
   return [
     { href: "/admin/audit", label: t("adminRefs.tabs.history.actions") },
     { href: "/admin/email-logs", label: t("adminRefs.tabs.history.emails") },
-  ]
-}
-
-export function serviceTabs(t: TabsTranslator): RouteTab[] {
-  return [
-    { href: "/admin/requests", label: t("adminRefs.tabs.service.requests") },
-    { href: "/admin/complaints", label: t("adminRefs.tabs.service.complaints") },
-  ]
-}
-
-// Финансы: месяц (начисления, оплаты, расходы) + разделы, которые раньше были
-// шестью разноцветными кнопками в шапке страницы.
-export function financeTabs(t: TabsTranslator): RouteTab[] {
-  return [
-    { href: "/admin/finances", label: t("adminRefs.tabs.finance.month") },
-    { href: "/admin/finances/deposits", label: t("adminRefs.tabs.finance.deposits") },
-    { href: "/admin/finances/installments", label: t("adminRefs.tabs.finance.installments") },
-    { href: "/admin/finances/recurring", label: t("adminRefs.tabs.finance.recurring") },
-    { href: "/admin/finances/balance", label: t("adminRefs.tabs.finance.balance") },
   ]
 }

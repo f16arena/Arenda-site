@@ -672,10 +672,6 @@ export const adminRefs: typeof ru = {
       dataQuality: "Деректер сапасы",
       systemHealth: "Жүйені тексеру",
     },
-    documents: {
-      all: "Барлық құжаттар",
-      contracts: "Шарттар",
-    },
     importData: {
       tenants: "Жалға алушылар",
       contracts: "Шарттар",
@@ -686,18 +682,6 @@ export const adminRefs: typeof ru = {
     history: {
       actions: "Әрекеттер",
       emails: "Хаттар",
-    },
-    service: {
-      requests: "Өтінімдер",
-      complaints: "Шағымдар мен ұсыныстар",
-    },
-    finance: {
-      month: "Ай",
-      // В ряду пять вкладок — множественное число «жарналар» его растягивает.
-      deposits: "Кепілдік жарна",
-      installments: "Бөліп төлеу",
-      recurring: "Тұрақты шығыстар",
-      balance: "Шоттар мен касса",
     },
   },
 

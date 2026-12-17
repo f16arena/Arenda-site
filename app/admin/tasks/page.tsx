@@ -178,7 +178,7 @@ export default async function TasksPage({
       />
 
       {/* Status tabs */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {TASK_FILTERS.map((tab) => {
           const active = selectedFilter === tab.key
           return (

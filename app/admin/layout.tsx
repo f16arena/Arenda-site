@@ -3,8 +3,9 @@ import { Suspense } from "react"
 import { auth } from "@/auth"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import Link from "next/link"
-import { AdminSidebar } from "@/components/layout/admin-sidebar"
+import { AdminNav } from "@/components/layout/admin-nav"
+import { TopNavBrand } from "@/components/layout/top-nav"
+import { UserMenu } from "@/components/layout/user-menu"
 import { I18nProvider } from "@/lib/i18n/client"
 import { getLocale, getT } from "@/lib/i18n/server"
 import { dictionaries, pickNamespaces } from "@/lib/i18n/messages"
@@ -27,7 +28,6 @@ import { measureServerRoute, measureServerStep } from "@/lib/server-performance"
 import { formatPersonShortName, getDisplayInitial } from "@/lib/display-name"
 import {
   getCachedAdminShellBuildings,
-  getCachedAdminShellCapabilities,
   getCachedAdminShellOrg,
   getCachedAdminShellSections,
   getCachedAdminShellUser,
@@ -35,6 +35,8 @@ import {
 } from "@/lib/admin-shell-cache"
 import { isTenantRole } from "@/lib/role-capabilities"
 import { DialogHost } from "@/components/ui/dialog-host"
+import type { TextKey } from "@/lib/i18n/translate"
+import type { Messages } from "@/lib/i18n/messages"
 
 export default async function AdminLayout({
   children,
@@ -113,7 +115,7 @@ async function renderAdminLayout(children: React.ReactNode) {
     )
   }
 
-  // Каркас отдаётся сразу; данные сайдбара и шапки (кешируются) стримятся
+  // Каркас отдаётся сразу; данные шапки (кешируются) стримятся
   // через Suspense, поэтому страница (children) начинает рендериться немедленно,
   // а не ждёт shell-данные. Это резко снижает TTFB всех /admin-страниц.
   const locale = await getLocale()
@@ -122,93 +124,31 @@ async function renderAdminLayout(children: React.ReactNode) {
     // Общие слова, предметные названия и каркас — в браузер уходит только это,
     // словари конкретных разделов подключают их собственные layout-файлы.
     <I18nProvider locale={locale} messages={pickNamespaces(dictionaries[locale], ["common", "domain", "adminShell"])}>
-    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div className="flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 print:h-auto print:overflow-visible">
       <CommandPaletteLoader />
-      <Suspense fallback={<aside className="hidden lg:block w-64 shrink-0 bg-slate-900" />}>
-        <SidebarChrome
+      <Suspense fallback={
+        <div className="shrink-0">
+          <div className="h-[60px] bg-slate-900 lg:h-[66px]" />
+          <div className="h-12 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+        </div>
+      }>
+        <HeaderChrome
           userId={session.user.id}
           userName={session.user.name}
           role={session.user.role}
           isPlatformOwner={isPlatformOwner}
           currentOrgId={currentOrgId}
+          isImpersonating={!!impersonate}
         />
       </Suspense>
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <Suspense fallback={<div className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900" />}>
-          <HeaderChrome
-            userId={session.user.id}
-            userName={session.user.name}
-            role={session.user.role}
-            isPlatformOwner={isPlatformOwner}
-            currentOrgId={currentOrgId}
-            isImpersonating={!!impersonate}
-          />
-        </Suspense>
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
+      <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6 print:overflow-visible print:p-0">
+        <div className="mx-auto max-w-[1352px]">{children}</div>
+      </main>
       {/* Общие окна «подтвердить?»/«введите текст» — внутри провайдера
           словаря: их кнопки берут подписи из common.actions. */}
       <DialogHost />
-      </div>
     </div>
     </I18nProvider>
-  )
-}
-
-async function SidebarChrome({
-  userId,
-  userName,
-  role,
-  isPlatformOwner,
-  currentOrgId,
-}: {
-  userId: string
-  userName?: string | null
-  role: string
-  isPlatformOwner: boolean
-  currentOrgId: string | null
-}) {
-  const [allBuildings, allowedSections, allowedCapabilities, sidebarOrg] = await measureServerStep("/admin/layout", "sidebar-data", Promise.all([
-    currentOrgId
-      ? safeServerValue(
-          getCachedAdminShellBuildings(userId, currentOrgId, role, isPlatformOwner),
-          [] as Array<{ id: string; name: string; address: string }>,
-          { source: "admin.layout.accessibleBuildings", route: "/admin", orgId: currentOrgId, userId },
-        )
-      : Promise.resolve([] as Array<{ id: string; name: string; address: string }>),
-    getCachedAdminShellSections(userId, role, isPlatformOwner, currentOrgId),
-    getCachedAdminShellCapabilities(userId, role, isPlatformOwner, currentOrgId),
-    currentOrgId
-      ? safeServerValue(
-          getCachedAdminShellOrg(currentOrgId),
-          null,
-          { source: "admin.layout.sidebarOrg", route: "/admin", orgId: currentOrgId, userId },
-        )
-      : Promise.resolve(null),
-  ]))
-
-  const store = await cookies()
-  const currentBuildingId = resolveCurrentBuildingIdFromSelection({
-    cookieValue: store.get(CURRENT_BUILDING_COOKIE)?.value,
-    accessibleBuildings: allBuildings,
-    role,
-    isPlatformOwner,
-  })
-  const building = allBuildings.find((item) => item.id === currentBuildingId) ?? null
-  const { t } = await getT()
-  const aggregateLabel = isOwnerLike(role, isPlatformOwner)
-    ? t("adminShell.scope.allBuildings")
-    : t("adminShell.scope.myBuildings")
-
-  return (
-    <AdminSidebar
-      buildingName={building?.name ?? aggregateLabel}
-      orgLogoUrl={sidebarOrg?.logoUrl ?? null}
-      userRole={role}
-      userName={formatPersonShortName(userName)}
-      allowedSections={allowedSections}
-      allowedCapabilities={allowedCapabilities}
-      isPlatformOwner={isPlatformOwner}
-    />
   )
 }
 
@@ -228,7 +168,7 @@ async function HeaderChrome({
   isImpersonating: boolean
 }) {
   const { t } = await getT()
-  const [currentOrg, freshUser, allBuildings, unreadNotifications] = await measureServerStep("/admin/layout", "header-data", Promise.all([
+  const [currentOrg, freshUser, allBuildings, unreadNotifications, allowedSections] = await measureServerStep("/admin/layout", "header-data", Promise.all([
     currentOrgId
       ? safeServerValue(
           getCachedAdminShellOrg(currentOrgId),
@@ -253,6 +193,7 @@ async function HeaderChrome({
       0,
       { source: "admin.layout.unreadNotifications", route: "/admin", orgId: currentOrgId ?? undefined, userId },
     ),
+    getCachedAdminShellSections(userId, role, isPlatformOwner, currentOrgId),
   ]))
 
   const store = await cookies()
@@ -281,6 +222,9 @@ async function HeaderChrome({
   const aggregateSubtitle = isOwnerLike(role, isPlatformOwner)
     ? t("adminShell.scope.allSubtitle")
     : t("adminShell.scope.mySubtitle")
+  const roleKey = `domain.roles.${role}` as TextKey<Messages>
+  const roleLabel = t(roleKey) === roleKey ? role : t(roleKey)
+  const logoUrl = currentOrg?.logoUrl ?? null
 
   return (
     <>
@@ -296,37 +240,40 @@ async function HeaderChrome({
       {freshUser?.email && !freshUser.emailVerifiedAtIso && (
         <EmailNotVerifiedBanner email={freshUser.email} profileHref="/admin/profile" />
       )}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 sm:px-6 pl-16 lg:pl-6">
-        <BuildingSwitcher
-          current={building ? { id: building.id, name: building.name, address: building.address } : null}
-          options={allBuildings}
-          canCreate={role === "OWNER"}
-          aggregateLabel={allBuildings.length > 1 || !building ? aggregateLabel : undefined}
-          aggregateSubtitle={aggregateSubtitle}
-        />
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
-          <kbd className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-800 dark:border-slate-700">
-            Ctrl+K — {t("adminShell.shell.search")}
-          </kbd>
-          <LocaleSwitcher />
-          <ThemeIconToggle />
-          <NotificationBell unreadCount={unreadNotifications} />
-          <Link
-            href="/admin/profile"
-            className="flex items-center gap-2 rounded-lg px-1.5 py-1 sm:px-2 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition"
-            title={t("adminShell.shell.profile")}
+      <AdminNav
+        isOwner={role === "OWNER"}
+        allowedSections={allowedSections}
+        brand={
+          // Есть логотип организации — показываем её имя, иначе Commrent.
+          <TopNavBrand
+            href="/admin"
+            logoUrl={logoUrl}
+            title={(logoUrl && (currentOrg?.shortName?.trim() || currentOrg?.name)) || "Commrent"}
           >
-            <div className="h-7 w-7 shrink-0 rounded-full bg-blue-600 flex items-center justify-center">
-              <span className="text-[11px] font-semibold text-white">
-                {getDisplayInitial(displayUserName)}
-              </span>
-            </div>
-            <span className="hidden sm:inline text-sm font-medium text-slate-700 dark:text-slate-300 max-w-[12rem] truncate">
-              {displayUserName}
-            </span>
-          </Link>
-        </div>
-      </header>
+            <BuildingSwitcher
+              current={building ? { id: building.id, name: building.name, address: building.address } : null}
+              options={allBuildings}
+              canCreate={role === "OWNER"}
+              aggregateLabel={allBuildings.length > 1 || !building ? aggregateLabel : undefined}
+              aggregateSubtitle={aggregateSubtitle}
+            />
+          </TopNavBrand>
+        }
+        actions={
+          <>
+            <NotificationBell unreadCount={unreadNotifications} />
+            <UserMenu
+              name={displayUserName}
+              role={roleLabel}
+              initial={getDisplayInitial(displayUserName)}
+              profileHref="/admin/profile"
+              profileLabel={t("adminShell.shell.profile")}
+              logoutLabel={t("common.actions.logout")}
+              settings={<><LocaleSwitcher /><ThemeIconToggle /></>}
+            />
+          </>
+        }
+      />
     </>
   )
 }

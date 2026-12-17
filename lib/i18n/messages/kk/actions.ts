@@ -238,6 +238,8 @@ export const actions: typeof ru = {
     ownerOnlyCreate: "API-кілттерді тек иесі жасай алады",
   },
   approvals: {
+    approvedNotifyTitle: "Аккаунт расталды",
+    approvedNotifyText: "{company} ұйымы расталды. Тіркелу кезінде көрсеткен логин мен құпия сөзбен кіріңіз. Тегін кезең — {days} күн.",
     approvedCannotReject:
       "Расталған ұйымды қабылдамауға болмайды. Тоқтата қою немесе өшіруді қолданыңыз.",
     noPlanAvailable: "Қолжетімді тариф жоқ — «Тарифтер» бөлімінде тариф жасаңыз",
@@ -630,6 +632,8 @@ export const actions: typeof ru = {
     wrongSignerTenant: "ЭЦҚ-ға басқа адам қол қойған: ЖСН/БСН ({got}) жалға алушыға сәйкес келмейді",
   },
   signup: {
+    requestNotifyTitle: "Тіркелуге жаңа өтінім",
+    requestNotifyText: "{company} ({owner}, {contact}) растауды күтуде.",
     companyRequired: "Ұйымның атауын енгізіңіз",
     contactRequired: "Email немесе телефон көрсетіңіз",
     mailCabinet:

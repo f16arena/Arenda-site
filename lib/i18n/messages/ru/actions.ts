@@ -236,6 +236,8 @@ export const actions = {
     ownerOnlyCreate: "Только владелец может создавать API-ключи",
   },
   approvals: {
+    approvedNotifyTitle: "Аккаунт подтверждён",
+    approvedNotifyText: "Организация {company} подтверждена. Войдите с логином и паролем, указанными при регистрации. Бесплатный период — {days} дней.",
     approvedCannotReject: "Подтвержденную организацию нельзя отклонить. Используйте приостановку или деактивацию.",
     noPlanAvailable: "Нет доступного тарифа — создайте тариф в разделе «Тарифы»",
     onlyOwnerApprovesUsers: "Подтверждать пользователей может только владелец организации",
@@ -601,6 +603,8 @@ export const actions = {
     wrongSignerTenant: "ЭЦП подписана не тем лицом: ИИН/БИН ({got}) не совпадает с арендатором",
   },
   signup: {
+    requestNotifyTitle: "Новая заявка на регистрацию",
+    requestNotifyText: "{company} ({owner}, {contact}) ждёт подтверждения.",
     companyRequired: "Введите название организации",
     contactRequired: "Укажите email или телефон",
     mailCabinet: "После подтверждения суперадмином вам будет открыт кабинет <b>{host}</b>, а 14-дневный триал начнётся этой датой.",

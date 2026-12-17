@@ -2,18 +2,18 @@ export const dynamic = "force-dynamic"
 
 import { Suspense } from "react"
 import { db } from "@/lib/db"
-import { formatMoneyL } from "@/lib/i18n/format"
+import { formatMoneyL, formatPeriodL } from "@/lib/i18n/format"
 import { INTL_LOCALE } from "@/lib/i18n/config"
 import { getCurrentBuildingId } from "@/lib/current-building"
 import {
   Building2, AlertTriangle,
   ClipboardList, CheckSquare, ArrowUpRight, ArrowRight,
-  Wallet, Users, LayoutDashboard,
+  Wallet,
   ClipboardCheck, ShieldCheck,
   FileSignature, ShieldAlert, CalendarClock, PiggyBank,
   CircleCheck, Download,
 } from "lucide-react"
-import { PageHeader, StatGrid, StatCard, Card } from "@/components/ui/page"
+import { PageHeader, Card } from "@/components/ui/page"
 import Link from "next/link"
 import { requireOrgAccess } from "@/lib/org"
 import { assertBuildingInOrg } from "@/lib/scope-guards"
@@ -27,6 +27,11 @@ import { tenantInBuildingsWhere } from "@/lib/tenant-scope"
 import { getOccupancy } from "@/lib/data/occupancy"
 import type { Prisma } from "@/app/generated/prisma/client"
 import { DashboardLazySections } from "./dashboard-lazy-sections"
+import { auth } from "@/auth"
+import { cn } from "@/lib/utils"
+import { getCachedAdminShellSections } from "@/lib/admin-shell-cache"
+import { getBuildingStage } from "@/lib/data/building-stage"
+import { BuildingStage } from "@/components/building/building-stage"
 
 // Единый пункт центра действий «Сейчас важно». Заменил три дублировавших друг
 // друга блока старого дашборда (Главное действие / Требует внимания / Рабочий
@@ -82,15 +87,16 @@ function OperationalSkeleton() {
 
 // Оболочка отдаётся сразу; тяжёлый дашборд стримится через Suspense, поэтому
 // первый экран не ждёт десятки запросов.
-export default function AdminDashboard() {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ building?: string }> }) {
+  const { building } = await searchParams
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardBody />
+      <DashboardBody shownBuilding={building} />
     </Suspense>
   )
 }
 
-async function DashboardBody() {
+async function DashboardBody({ shownBuilding }: { shownBuilding?: string }) {
   return measureServerRoute("/admin", async () => {
   const { orgId, userId } = await requireOrgAccess()
   const safe = <T,>(source: string, promise: Promise<T>, fallback: T) =>
@@ -224,59 +230,44 @@ async function DashboardBody() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={LayoutDashboard}
         title={t("adminShell.dashboard.title")}
-        subtitle={<span className="capitalize">{todayLabel} · {buildingId
+        subtitle={<span className="inline-block first-letter:uppercase">{todayLabel} · {buildingId
             ? t("adminShell.dashboard.scopeOne")
             : t("adminShell.dashboard.scopeAll", { count: visibleBuildingIds.length })}</span>}
       />
 
       {/* Главные цифры: сколько денег и насколько занято здание */}
-      <StatGrid>
-        <StatCard
-          icon={Wallet}
-          tone="blue"
-          label={t("adminShell.dashboard.revenue")}
-          value={money(monthlyRevenue)}
-          sub={t("adminShell.dashboard.revenueSub")}
-          href="/admin/analytics"
-        />
-        <StatCard
-          icon={AlertTriangle}
-          tone={totalDebt > 0 ? "red" : "emerald"}
+      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-4">
+        <Figure label={t("adminShell.dashboard.revenue")} value={money(monthlyRevenue)} sub={t("adminShell.dashboard.revenueSub")} href="/admin/analytics" />
+        <Figure
           label={t("adminShell.dashboard.debt")}
           value={money(totalDebt)}
-          sub={
-            debtCount > 0
-              ? tp("adminShell.dashboard.debtSub", debtCount)
-              : t("adminShell.dashboard.debtNone")
-          }
+          sub={debtCount > 0 ? tp("adminShell.dashboard.debtSub", debtCount) : t("adminShell.dashboard.debtNone")}
           href="/admin/finances?chargeStatus=unpaid"
+          alarm={totalDebt > 0}
         />
-        <StatCard
-          icon={Building2}
-          tone="teal"
+        <Figure
           label={t("adminShell.dashboard.occupancy")}
           value={`${occupancyPct}%`}
-          sub={t("adminShell.dashboard.occupancySub", {
-            occupied: occupiedSpaces,
-            vacant: vacantSpaces,
-          })}
+          sub={t("adminShell.dashboard.occupancySub", { occupied: occupiedSpaces, vacant: vacantSpaces })}
           href="/admin/spaces"
+          bar={occupancyPct}
         />
-        <StatCard
-          icon={Users}
-          tone="violet"
+        <Figure
           label={t("adminShell.dashboard.tenants")}
           value={String(activeTenants.length)}
-          sub={
-            buildingId
-              ? t("adminShell.dashboard.tenantsInBuilding")
-              : t("adminShell.dashboard.tenantsAll")
-          }
+          sub={buildingId ? t("adminShell.dashboard.tenantsInBuilding") : t("adminShell.dashboard.tenantsAll")}
           href="/admin/tenants"
         />
-      </StatGrid>
+      </div>
+
+      <Suspense fallback={<div className="h-[560px] animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />}>
+        <DashboardStage
+          orgId={orgId}
+          buildingIds={visibleBuildingIds}
+          buildingId={visibleBuildingIds.find((id) => id === shownBuilding) ?? visibleBuildingIds[0]}
+        />
+      </Suspense>
 
       {/* Незавершённая настройка — одной тонкой строкой, а не двумя плашками */}
       {(need2fa || needSetup) && (
@@ -312,6 +303,86 @@ async function DashboardBody() {
     </div>
   )
   })
+}
+
+function Figure({ label, value, sub, href, alarm, bar }: {
+  label: string; value: string; sub: string; href: string; alarm?: boolean; bar?: number
+}) {
+  return (
+    <Link href={href} className="min-w-0 border-b border-r border-slate-200 p-4 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60 sm:px-5 lg:border-b-0 [&:nth-child(2n)]:max-lg:border-r-0 [&:nth-child(n+3)]:border-b-0 last:border-r-0">
+      <p className="text-[15px] font-semibold text-slate-600 dark:text-slate-300">{label}</p>
+      <p className={cn("mt-1 break-words text-xl font-bold tabular-nums sm:text-[28px] sm:leading-9", alarm ? "text-[#b32a1a] dark:text-red-400" : "text-slate-900 dark:text-white")}>{value}</p>
+      {bar !== undefined && (
+        <span className="my-1.5 block h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <span className="block h-full bg-blue-600 dark:bg-blue-400" style={{ width: `${Math.min(100, Math.max(0, bar))}%` }} />
+        </span>
+      )}
+      <p className="text-sm text-slate-500 dark:text-slate-400">{sub}</p>
+    </Link>
+  )
+}
+
+// Здание в 3D: где что свободно, где просрочка, что ждёт подписи.
+async function DashboardStage({ orgId, buildingIds, buildingId }: { orgId: string; buildingIds: string[]; buildingId: string }) {
+  const session = await auth()
+  if (!session?.user) return null
+  const { t } = await getT()
+  const sections = new Set<string>(await getCachedAdminShellSections(session.user.id, session.user.role, session.user.isPlatformOwner ?? false, orgId))
+  if (!sections.has("spaces")) return null
+  const [stage, buildings] = await Promise.all([
+    safeServerValue(getBuildingStage(buildingId, sections.has("finances")), null, { source: "admin.dashboard.stage", route: "/admin", orgId }),
+    buildingIds.length > 1
+      ? safeServerValue(db.building.findMany({ where: { id: { in: buildingIds } }, orderBy: { name: "asc" }, select: { id: true, name: true } }), [], { source: "admin.dashboard.stageBuildings", route: "/admin", orgId })
+      : Promise.resolve([]),
+  ])
+  if (!stage) return null
+  return (
+    <div className="space-y-3">
+      {buildings.length > 1 && (
+        <nav aria-label={t("adminShell.stage.buildings")} className="flex flex-wrap gap-2">
+          {buildings.map((b) => (
+            <Link
+              key={b.id}
+              href={`/admin?building=${b.id}`}
+              scroll={false}
+              aria-current={b.id === buildingId ? "true" : undefined}
+              className={cn(
+                "inline-flex min-h-10 items-center rounded-md border px-4 text-[15px] font-semibold",
+                b.id === buildingId
+                  ? "border-slate-900 bg-slate-900 text-white dark:border-blue-600 dark:bg-blue-600"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
+              )}
+            >
+              {b.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {stage.rooms.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-900">
+          <p className="text-lg font-bold text-slate-900 dark:text-white">{t("adminShell.stage.emptyTitle")}</p>
+          <p className="mt-1 text-slate-500 dark:text-slate-400">{t("adminShell.stage.emptyText")}</p>
+          <Link href="/admin/spaces" className="mt-5 inline-flex min-h-11 items-center rounded-md bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700">
+            {t("adminShell.stage.emptyAction")}
+          </Link>
+        </div>
+      ) : (
+        <BuildingStage
+          key={buildingId}
+          buildingId={buildingId}
+          data={stage}
+          can={{
+            moveIn: sections.has("tenants"),
+            tenant: sections.has("tenants"),
+            listing: session.user.role === "OWNER",
+            pay: sections.has("finances"),
+            documents: sections.has("documents"),
+            model: sections.has("buildings"),
+          }}
+        />
+      )}
+    </div>
+  )
 }
 
 async function DashboardOperational({
@@ -655,10 +726,7 @@ async function DashboardOperational({
     },
   ]
   const activeActions = [...actionsRaw].filter((a) => a.active).sort((a, b) => a.rank - b.rank)
-  const monthLabel = new Intl.DateTimeFormat(INTL_LOCALE[locale], {
-    month: "long",
-    year: "numeric",
-  }).format(now)
+  const monthLabel = formatPeriodL(locale, currentPeriod)
 
   return (
     <>
@@ -667,7 +735,7 @@ async function DashboardOperational({
         title={
           <span>
             {t("adminShell.dashboard.monthTitle")} ·{" "}
-            <span className="capitalize">{monthLabel}</span>
+            <span>{monthLabel}</span>
           </span>
         }
         icon={CalendarClock}

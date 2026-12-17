@@ -698,10 +698,6 @@ export const adminRefs = {
       dataQuality: "Качество данных",
       systemHealth: "Проверка системы",
     },
-    documents: {
-      all: "Все документы",
-      contracts: "Договоры",
-    },
     importData: {
       tenants: "Арендаторы",
       contracts: "Договоры",
@@ -711,17 +707,6 @@ export const adminRefs = {
     history: {
       actions: "Действия",
       emails: "Письма",
-    },
-    service: {
-      requests: "Заявки",
-      complaints: "Жалобы и предложения",
-    },
-    finance: {
-      month: "Месяц",
-      deposits: "Депозиты",
-      installments: "Рассрочки",
-      recurring: "Постоянные расходы",
-      balance: "Счета и касса",
     },
   },
 

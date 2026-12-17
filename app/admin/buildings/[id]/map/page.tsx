@@ -121,7 +121,7 @@ export default async function BuildingMapPage({ params }: { params: Promise<{ id
   }))
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] flex-col gap-3">
+    <div className="flex h-[calc(100dvh-13.5rem)] lg:h-[calc(100dvh-10.5rem)] flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Link
           href="/admin/buildings"

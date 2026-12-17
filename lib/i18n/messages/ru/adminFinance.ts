@@ -420,6 +420,7 @@ export const adminFinance = {
     },
   },
   import: {
+    skippedOutgoing: "Исходящие платежи пропущены: {count}",
     title: "Платежи из банковской выписки",
     subtitle: "CSV из Kaspi Business или Halyk Online. Платёж находит арендатора по БИН/ИИН в назначении.",
     columnsLine1: "Дата, сумма и назначение платежа — как в выгрузке банка, менять ничего не нужно.",

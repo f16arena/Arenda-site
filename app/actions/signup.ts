@@ -5,9 +5,10 @@ import { headers } from "next/headers"
 import { validateSlug } from "@/lib/reserved-slugs"
 import { slugify, suggestSlugs } from "@/lib/slugify"
 import { ROOT_HOST } from "@/lib/host"
-import { getT } from "@/lib/i18n/server"
+import { getT, getTForUser } from "@/lib/i18n/server"
 import { audit } from "@/lib/audit"
-import { sendEmail, basicEmailTemplate } from "@/lib/email"
+import { sendEmail, basicEmailTemplate, htmlEscape } from "@/lib/email"
+import { notifyUser } from "@/lib/notify"
 import { checkRateLimit, getClientKey } from "@/lib/rate-limit"
 import { normalizeEmail, normalizeKzPhone } from "@/lib/contact-validation"
 import { APPROVAL_PENDING } from "@/lib/approval"
@@ -194,6 +195,8 @@ export async function signup(_prev: SignupResult | undefined, formData: FormData
     details: { type: "organization", source: "signup", slug, name: companyName, approvalStatus: APPROVAL_PENDING },
   })
 
+  await notifyPlatformAboutSignup({ companyName, ownerName, contact: ownerEmail ?? ownerPhone ?? "—" })
+
   // ── Welcome-письмо + ссылка для подтверждения email ─────────────
   // Не блокирует регистрацию: если письмо не ушло — просто пропускаем,
   // юзер сможет запросить повторное подтверждение из /admin/profile.
@@ -218,10 +221,10 @@ export async function signup(_prev: SignupResult | undefined, formData: FormData
 
       const html = basicEmailTemplate({
         title: t("actions.signup.mailTitle"),
-        body: `<p>${t("actions.signup.mailGreeting", { name: ownerName })}</p>
-<p>${t("actions.signup.mailPending", { company: companyName })}</p>
+        body: `<p>${t("actions.signup.mailGreeting", { name: htmlEscape(ownerName) })}</p>
+<p>${t("actions.signup.mailPending", { company: htmlEscape(companyName) })}</p>
 <p>${t("actions.signup.mailCabinet", { host: `${slug}.commrent.kz` })}</p>
-<p>${t("actions.signup.mailLogin", { login: ownerEmail })}</p>
+<p>${t("actions.signup.mailLogin", { login: htmlEscape(ownerEmail) })}</p>
 <p>${t("actions.signup.mailVerifyLead")}</p>`,
         buttonText: t("actions.signup.mailVerifyButton"),
         buttonUrl: verifyLink,
@@ -250,5 +253,36 @@ export async function signup(_prev: SignupResult | undefined, formData: FormData
     orgSlug: slug,
     message: t("actions.signup.submitted", { company: companyName, host: `${slug}.${ROOT_HOST}` }),
     details,
+  }
+}
+
+/**
+ * Заявку подтверждает человек в /superadmin/orgs — без уведомления она лежала
+ * там незамеченной, а клиент не мог войти. Сбой не мешает регистрации.
+ */
+async function notifyPlatformAboutSignup(input: { companyName: string; ownerName: string; contact: string }) {
+  // Форма публичная, а Telegram разбирает HTML — угловые скобки убираем.
+  const plain = (value: string) => value.replace(/[<>&]/g, " ").trim().slice(0, 120)
+  try {
+    const owners = await db.user.findMany({
+      where: { isPlatformOwner: true, isActive: true },
+      select: { id: true },
+    })
+    await Promise.all(owners.map(async (owner) => {
+      const { t } = await getTForUser(owner.id)
+      await notifyUser({
+        userId: owner.id,
+        type: "SIGNUP_REQUEST",
+        title: t("actions.signup.requestNotifyTitle"),
+        message: t("actions.signup.requestNotifyText", {
+          company: plain(input.companyName),
+          owner: plain(input.ownerName),
+          contact: plain(input.contact),
+        }),
+        link: "/superadmin/orgs?status=pending",
+      })
+    }))
+  } catch (e) {
+    console.warn("[signup] platform notify failed:", e instanceof Error ? e.message : e)
   }
 }

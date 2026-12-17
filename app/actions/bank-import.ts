@@ -9,6 +9,7 @@ import { requireOrgAccess } from "@/lib/org"
 import { tenantScope } from "@/lib/tenant-scope"
 import { assertTenantInOrg } from "@/lib/scope-guards"
 import { getT } from "@/lib/i18n/server"
+import { money } from "@/lib/money"
 
 export type ParsedRow = {
   date: string
@@ -22,12 +23,12 @@ export type ParsedRow = {
 
 // Парсит CSV из Kaspi Business / Halyk Online
 // Ожидает колонки: Дата, Сумма, Описание (или эквиваленты)
-export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; errors: string[] }> {
+export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; errors: string[]; skippedOutgoing: number }> {
   await requireCapabilityAndFeature("finance.importBank")
   const { t } = await getT()
   const errors: string[] = []
   const lines = csv.replace(/\r/g, "").split("\n").filter((l) => l.trim())
-  if (lines.length < 2) return { rows: [], errors: [t("actions.bankImport.csvEmpty")] }
+  if (lines.length < 2) return { rows: [], errors: [t("actions.bankImport.csvEmpty")], skippedOutgoing: 0 }
 
   // Определим разделитель (запятая или ; или табулятор)
   const sample = lines[0]
@@ -44,16 +45,20 @@ export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; er
   const dateIdx = headers.findIndex((h) =>
     h.includes("дат") || h.includes("date") || h.includes("период") ||
     h.includes("күн") || h.includes("кезең"))
-  const amountIdx = headers.findIndex((h) =>
-    h.includes("сумм") || h.includes("amount") || h.includes("приход") || h.includes("кредит") ||
-    h.includes("сома") || h.includes("түсім") || h.includes("кіріс"))
+  // Если приход вынесен в свой столбец («Дебет | Кредит»), берём именно его:
+  // первый попавшийся «Сумма …» мог оказаться столбцом списаний.
+  const incomeIdx = headers.findIndex((h, i) => i !== dateIdx && (
+    h.includes("приход") || h.includes("кредит") || h.includes("credit") ||
+    h.includes("түсім") || h.includes("кіріс")))
+  const amountIdx = incomeIdx !== -1 ? incomeIdx : headers.findIndex((h) =>
+    h.includes("сумм") || h.includes("amount") || h.includes("сома"))
   const descIdx = headers.findIndex((h) =>
     h.includes("назначен") || h.includes("описан") || h.includes("description") || h.includes("комментар") ||
     h.includes("тағайынд") || h.includes("сипат") || h.includes("мақсат") || h.includes("ескертпе"))
 
   if (dateIdx === -1 || amountIdx === -1) {
     errors.push(t("actions.bankImport.columnsNotFound"))
-    return { rows: [], errors }
+    return { rows: [], errors, skippedOutgoing: 0 }
   }
 
   // Получим всех тенантов с реквизитами для матчинга — только в текущей организации
@@ -64,14 +69,18 @@ export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; er
   })
 
   const rows: ParsedRow[] = []
+  let skippedOutgoing = 0
   for (let i = 1; i < lines.length; i++) {
     const cells = lines[i].split(sep).map((c) => c.trim().replace(/^"|"$/g, ""))
     if (cells.length < 2) continue
 
     const date = cells[dateIdx]
-    const amountStr = cells[amountIdx].replace(/\s/g, "").replace(",", ".")
+    const amountStr = (cells[amountIdx] ?? "").replace(/\s/g, "").replace(",", ".")
     const amount = parseFloat(amountStr)
     if (Number.isNaN(amount) || amount === 0) continue
+    // Минус — деньги ушли со счёта. Раньше знак отбрасывался, и перевод
+    // арендатору (возврат депозита, например) засчитывался как его оплата.
+    if (amount < 0) { skippedOutgoing++; continue }
 
     const desc = descIdx >= 0 ? cells[descIdx] : ""
 
@@ -105,7 +114,7 @@ export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; er
 
     rows.push({
       date,
-      amount: Math.abs(amount),
+      amount,
       description: desc,
       matchedTenantId: matched?.id,
       matchedTenantName: matched?.companyName,
@@ -113,7 +122,7 @@ export async function parseBankCsv(csv: string): Promise<{ rows: ParsedRow[]; er
     })
   }
 
-  return { rows, errors }
+  return { rows, errors, skippedOutgoing }
 }
 
 export async function applyBankImport(
@@ -125,7 +134,7 @@ export async function applyBankImport(
   let created = 0
   let chargesPaid = 0
   for (const r of rows) {
-    if (!r.tenantId) continue
+    if (!r.tenantId || !Number.isFinite(r.amount) || r.amount <= 0) continue
     try {
       await assertTenantInOrg(r.tenantId, orgId)
     } catch {
@@ -146,7 +155,7 @@ export async function applyBankImport(
       // посередине часть charges помечается isPaid=true, а Payment остаётся
       // без них или наоборот — рассинхрон денег (см. AUDIT_2026-05-26.md, #6).
       const paidInTx = await db.$transaction(async (tx) => {
-        await tx.payment.create({
+        const payment = await tx.payment.create({
           data: {
             tenantId: r.tenantId!,
             amount: r.amount,
@@ -159,6 +168,7 @@ export async function applyBankImport(
             note: `Импорт из выписки: ${r.description.slice(0, 100)}`,
             externalRef,
           },
+          select: { id: true },
         })
         const unpaid = await tx.charge.findMany({
           where: { tenantId: r.tenantId!, isPaid: false, deletedAt: null },
@@ -179,6 +189,11 @@ export async function applyBankImport(
           paid++
           remaining -= c.amount
           if (remaining < 0.01) break
+        }
+        // Остаток — аванс: зачтётся в следующие начисления (как при ручной оплате).
+        remaining = money(remaining)
+        if (remaining > 0.01) {
+          await tx.payment.update({ where: { id: payment.id }, data: { unappliedAmount: remaining } })
         }
         return paid
       })
