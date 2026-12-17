@@ -121,12 +121,12 @@ export function StatCard({
           <Icon className="h-4 w-4" />
         </div>
       )}
-      <p className={cn("break-words text-lg font-bold tabular-nums sm:text-2xl", TONE_TEXT[tone])}>{value}</p>
+      <p className={cn("truncate text-2xl font-bold tabular-nums", TONE_TEXT[tone])}>{value}</p>
       <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
-      {sub && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{sub}</p>}
+      {sub && <p className="mt-1 truncate text-xs text-slate-400 dark:text-slate-500">{sub}</p>}
     </>
   )
-  const base = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+  const base = "rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
   if (href) {
     return (
       <Link href={href} className={cn(base, "transition hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40")}>

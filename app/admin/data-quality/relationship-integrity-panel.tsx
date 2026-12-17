@@ -67,7 +67,7 @@ export function RelationshipIntegrityPanel({ overview }: { overview: Relationshi
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
         {overview.contours.map((contour) => (
           <div key={contour.key} className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
             <div className="flex items-start justify-between gap-3">

@@ -8,28 +8,22 @@
 
 import { INTL_LOCALE, type Locale } from "./config"
 
-// Многие браузеры не знают казахского (Intl молча подставляет русский), и текст
-// с сервера расходился с текстом в браузере. Поэтому казахские названия — свои,
-// а числа в обоих языках пишутся одинаково и берутся из русского формата.
-const KK_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"]
-const KK_WEEKDAYS = ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"]
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
 function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value)
 }
 
 /** 120 000 ₸ — одинаково в обоих языках, но через одну функцию. */
 export function formatMoneyL(locale: Locale, amount: number): string {
-  return `${formatNumberL(locale, amount)}\u00a0₸`
+  return new Intl.NumberFormat(INTL_LOCALE[locale], {
+    style: "currency",
+    currency: "KZT",
+    maximumFractionDigits: 0,
+  }).format(amount)
 }
 
 /** 1 234 567 */
-export function formatNumberL(_locale: Locale, value: number, fractionDigits = 0): string {
-  return new Intl.NumberFormat(INTL_LOCALE.ru, {
+export function formatNumberL(locale: Locale, value: number, fractionDigits = 0): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(value)
@@ -37,11 +31,7 @@ export function formatNumberL(_locale: Locale, value: number, fractionDigits = 0
 
 /** «22 сентября 2026 г.» / «2026 ж. 22 қыркүйек» */
 export function formatDateL(locale: Locale, value: Date | string): string {
-  const date = toDate(value)
-  if (locale === "kk" && !Number.isNaN(date.getTime())) {
-    return `${date.getFullYear()} ж. ${date.getDate()} ${KK_MONTHS[date.getMonth()]}`
-  }
-  return date.toLocaleDateString(INTL_LOCALE.ru, {
+  return toDate(value).toLocaleDateString(INTL_LOCALE[locale], {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -49,8 +39,8 @@ export function formatDateL(locale: Locale, value: Date | string): string {
 }
 
 /** «22.09.2026» — в таблицах, где длинная дата не помещается. */
-export function formatDateShortL(_locale: Locale, value: Date | string): string {
-  return toDate(value).toLocaleDateString(INTL_LOCALE.ru, {
+export function formatDateShortL(locale: Locale, value: Date | string): string {
+  return toDate(value).toLocaleDateString(INTL_LOCALE[locale], {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -63,26 +53,30 @@ export function formatDateShortL(_locale: Locale, value: Date | string): string 
  */
 export function formatPeriodL(locale: Locale, period: string): string {
   const [year, month] = period.split("-").map(Number)
-  if (locale === "kk" && KK_MONTHS[month - 1]) return `${year} ж. ${KK_MONTHS[month - 1]}`
-  return capitalize(new Date(year, month - 1, 1).toLocaleDateString(INTL_LOCALE.ru, {
+  const text = new Date(year, month - 1, 1).toLocaleDateString(INTL_LOCALE[locale], {
     month: "long",
     year: "numeric",
-  }))
+  })
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** Названия месяцев для календаря: «Январь…» / «Қаңтар…». */
 export function monthNamesL(locale: Locale): string[] {
-  if (locale === "kk") return KK_MONTHS.map(capitalize)
-  const fmt = new Intl.DateTimeFormat(INTL_LOCALE.ru, { month: "long" })
-  return Array.from({ length: 12 }, (_, i) => capitalize(fmt.format(new Date(2026, i, 1))))
+  const fmt = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: "long" })
+  return Array.from({ length: 12 }, (_, i) => {
+    const name = fmt.format(new Date(2026, i, 1))
+    return name.charAt(0).toUpperCase() + name.slice(1)
+  })
 }
 
 /** Дни недели с понедельника: «Пн Вт…» / «Дс Сс…». */
 export function weekdayNamesL(locale: Locale): string[] {
-  if (locale === "kk") return [...KK_WEEKDAYS]
-  const fmt = new Intl.DateTimeFormat(INTL_LOCALE.ru, { weekday: "short" })
+  const fmt = new Intl.DateTimeFormat(INTL_LOCALE[locale], { weekday: "short" })
   // 21.09.2026 — понедельник.
-  return Array.from({ length: 7 }, (_, i) => capitalize(fmt.format(new Date(2026, 8, 21 + i)).replace(".", "")))
+  return Array.from({ length: 7 }, (_, i) => {
+    const name = fmt.format(new Date(2026, 8, 21 + i)).replace(".", "")
+    return name.charAt(0).toUpperCase() + name.slice(1)
+  })
 }
 
 /**

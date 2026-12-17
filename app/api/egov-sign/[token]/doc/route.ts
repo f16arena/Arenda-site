@@ -39,14 +39,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ toke
     return NextResponse.json({ message: t("adminDocs.api.sign.notAuthorized") }, { status: 401 })
   }
 
-  // После успешной подписи eGov Mobile присылает ещё один PUT — подтверждение
-  // доставки (шаг 7 протокола). Подпись уже сохранена и проверена первым PUT:
-  // отвечаем «успех», иначе приложение покажет человеку ошибку.
-  const contract = await loadContractForEgov(token)
-  if (contract?.signedByTenantAt) {
-    return NextResponse.json({ status: "success" })
-  }
-
   let body: unknown
   try {
     body = await req.json()

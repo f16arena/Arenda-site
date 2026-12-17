@@ -25,8 +25,11 @@ export function EgovQrSign({
   const polling = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const qrContent = `mobileSign:${api1Url}`
-  // Адрес из инструкции НИТ: открывает eGov Mobile, а если его нет — магазин приложений.
-  const deeplink = `https://m.egov.kz/mobileSign/?link=${encodeURIComponent(api1Url)}`
+  const linkParam = encodeURIComponent(api1Url)
+  const isIos = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent)
+  const deeplink = isIos
+    ? `https://mgovsign.page.link/?link=${linkParam}&isi=1476128386&ibi=kz.egov.mobile`
+    : `https://mgovsign.page.link/?link=${linkParam}&apn=kz.mobile.mgov`
 
   // Генерируем QR при открытии (динамический импорт, чтобы не тащить в бандл).
   useEffect(() => {

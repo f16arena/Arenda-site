@@ -31,9 +31,6 @@ export function ImportClient({ tenants, canApply = false }: { tenants: Tenant[];
           setErrors(result.errors)
           if (result.errors.length === 0) {
             toast.success(t("adminFinance.import.parsed", { count: result.rows.length }))
-            if (result.skippedOutgoing > 0) {
-              toast.info(t("adminFinance.import.skippedOutgoing", { count: result.skippedOutgoing }))
-            }
           } else {
             toast.error(result.errors[0])
           }

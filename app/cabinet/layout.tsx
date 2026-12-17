@@ -1,10 +1,7 @@
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { CircleHelp } from "lucide-react"
-import { CabinetNav } from "@/components/layout/cabinet-nav"
-import { TopNavBrand } from "@/components/layout/top-nav"
-import { UserMenu } from "@/components/layout/user-menu"
+import { TenantSidebar } from "@/components/layout/tenant-sidebar"
 import { NotificationBell } from "@/components/layout/notification-bell"
 import { EmailNotVerifiedBanner } from "@/components/layout/email-not-verified-banner"
 import { ThemeIconToggle } from "@/components/theme-icon-toggle"
@@ -74,47 +71,39 @@ export default async function CabinetLayout({
         "cabinetSupport",
       ])}
     >
-    <div className="flex h-dvh flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 print:h-auto print:overflow-visible">
-      {userMail && !userMail.emailVerifiedAt && (
-        <EmailNotVerifiedBanner email={userMail.email} profileHref="/cabinet/profile" />
-      )}
-      <CabinetNav
-        brand={
-          <TopNavBrand href="/cabinet" title="Commrent">
-            <p className="max-w-[46vw] truncate text-sm font-medium leading-tight text-slate-300 lg:max-w-[13rem]">
-              {tenant?.companyName ?? t("cabinet.shell.cabinetTitle")}
-            </p>
-          </TopNavBrand>
-        }
-        actions={
-          <>
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+      <TenantSidebar companyName={tenant?.companyName} />
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {userMail && !userMail.emailVerifiedAt && (
+          <EmailNotVerifiedBanner email={userMail.email} profileHref="/cabinet/profile" />
+        )}
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 pl-16 dark:border-slate-800 dark:bg-slate-900 sm:px-6 lg:pl-6">
+          <div />
+          <div className="flex items-center gap-4">
+            <LocaleSwitcher />
+            <ThemeIconToggle />
             <NotificationBell unreadCount={unreadNotifications} />
-            <UserMenu
-              name={displayUserName}
-              role={t("cabinet.shell.tenantRole")}
-              initial={getDisplayInitial(displayUserName)}
-              profileHref="/cabinet/profile"
-              profileLabel={t("cabinet.nav.profile")}
-              logoutLabel={t("common.actions.logout")}
-              settings={<><LocaleSwitcher /><ThemeIconToggle /></>}
+            <Link
+              href="/cabinet/profile"
+              className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-800 transition"
+              title={t("cabinet.shell.openProfile")}
             >
-              <Link
-                href="/cabinet/faq"
-                className="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <CircleHelp className="h-[18px] w-[18px]" aria-hidden />
-                {t("cabinet.nav.faq")}
-              </Link>
-            </UserMenu>
-          </>
-        }
-      />
-      <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6 print:overflow-visible print:p-0">
-        <div className="mx-auto max-w-[1352px]">{children}</div>
-      </main>
+              <div className="h-7 w-7 rounded-full bg-teal-600 flex items-center justify-center">
+                <span className="text-[11px] font-semibold text-white">
+                  {getDisplayInitial(displayUserName)}
+                </span>
+              </div>
+              <span className="hidden max-w-[180px] truncate text-sm font-medium text-slate-700 dark:text-slate-200 sm:inline">
+                {displayUserName}
+              </span>
+            </Link>
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       {/* Общие окна «подтвердить?»/«введите текст» — внутри провайдера
           словаря: их кнопки берут подписи из common.actions. */}
       <DialogHost />
+      </div>
     </div>
     </I18nProvider>
   )

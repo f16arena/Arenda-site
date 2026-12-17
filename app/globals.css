@@ -7,35 +7,35 @@
 
 /* ============================================================
    Токены дизайн-системы (этап 0 редизайна, docs/REDESIGN-PLAN.md).
-   Деловой вид (декабрь 2026): тёмно-синяя шапка, один синий, светлый фон,
+   Нейтраль — slate, primary — синий (де-факто акцент продукта),
    деньги/успех — emerald (через semantic-классы, не токен).
    Все новые компоненты используют ТОЛЬКО эти токены.
    ============================================================ */
 :root {
   --background: oklch(1 0 0);                     /* white */
-  --foreground: #13202f;
+  --foreground: oklch(0.208 0.042 265.755);       /* slate-900 */
   --card: oklch(1 0 0);
-  --card-foreground: #13202f;
+  --card-foreground: oklch(0.208 0.042 265.755);
   --popover: oklch(1 0 0);
-  --popover-foreground: #13202f;
-  --primary: #1a529e;
+  --popover-foreground: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.546 0.245 262.881);          /* blue-600 */
   --primary-foreground: oklch(1 0 0);
-  --secondary: #ebeff3;
-  --secondary-foreground: #13202f;
-  --muted: #ebeff3;
-  --muted-foreground: #51606e;
-  --accent: #ebeff3;
-  --accent-foreground: #13202f;
-  --destructive: #b32a1a;
-  --border: #dce2e8;
-  --input: #aab6c1;
-  --ring: #3271ba;
-  --chart-1: #1a529e;
+  --secondary: oklch(0.968 0.007 247.896);        /* slate-100 */
+  --secondary-foreground: oklch(0.208 0.042 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.554 0.046 257.417); /* slate-500 */
+  --accent: oklch(0.968 0.007 247.896);
+  --accent-foreground: oklch(0.208 0.042 265.755);
+  --destructive: oklch(0.577 0.245 27.325);       /* red-600 */
+  --border: oklch(0.929 0.013 255.508);           /* slate-200 */
+  --input: oklch(0.929 0.013 255.508);
+  --ring: oklch(0.623 0.214 259.815);             /* blue-500 */
+  --chart-1: oklch(0.546 0.245 262.881);          /* blue-600 */
   --chart-2: oklch(0.696 0.17 162.48);            /* emerald-500 */
   --chart-3: oklch(0.769 0.188 70.08);            /* amber-500 */
   --chart-4: oklch(0.606 0.25 292.717);           /* violet-500 */
   --chart-5: oklch(0.645 0.246 16.439);           /* rose-500 */
-  --radius: 0.375rem;
+  --radius: 0.625rem;
   --sidebar: oklch(0.984 0.003 247.858);          /* slate-50 */
   --sidebar-foreground: oklch(0.208 0.042 265.755);
   --sidebar-primary: oklch(0.546 0.245 262.881);
@@ -47,28 +47,25 @@
 }
 
 .dark {
-  /* Серый текст на тёмном фоне светлее, иначе подписи не прочитать. */
-  --color-slate-400: #a9b6c3;
-  --color-slate-500: #8b9bab;
-  --background: #0b1623;
+  --background: oklch(0.129 0.042 264.695);       /* slate-950 */
   --foreground: oklch(0.968 0.007 247.896);       /* slate-100 */
-  --card: #14263b;
+  --card: oklch(0.208 0.042 265.755);             /* slate-900 */
   --card-foreground: oklch(0.968 0.007 247.896);
-  --popover: #14263b;
+  --popover: oklch(0.208 0.042 265.755);
   --popover-foreground: oklch(0.968 0.007 247.896);
-  --primary: #3f7fcb;
+  --primary: oklch(0.623 0.214 259.815);          /* blue-500 */
   --primary-foreground: oklch(1 0 0);
-  --secondary: #1d2d3f;
+  --secondary: oklch(0.279 0.041 260.031);        /* slate-800 */
   --secondary-foreground: oklch(0.968 0.007 247.896);
-  --muted: #1d2d3f;
+  --muted: oklch(0.279 0.041 260.031);
   --muted-foreground: oklch(0.704 0.04 256.788);  /* slate-400 */
-  --accent: #1d2d3f;
+  --accent: oklch(0.279 0.041 260.031);
   --accent-foreground: oklch(0.968 0.007 247.896);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: #26394e;
-  --input: #3c5067;
-  --ring: #5f93d0;
-  --chart-1: #5f93d0;
+  --border: oklch(0.279 0.041 260.031);           /* slate-800 */
+  --input: oklch(0.279 0.041 260.031);
+  --ring: oklch(0.707 0.165 254.624);             /* blue-400 */
+  --chart-1: oklch(0.623 0.214 259.815);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.606 0.25 292.717);
@@ -86,9 +83,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Шрифт ставит next/font в layout.tsx. НЕ заменять на var(--font-sans) —
-     циклическая ссылка ломает шрифт. */
-  --font-sans: var(--font-plex), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Manrope — премиальный sans c отличной кириллицей; переменную ставит
+     next/font в layout.tsx. НЕ заменять на var(--font-sans) — циклическая
+     ссылка ломает шрифт (см. docs vercel:shadcn gotcha). */
+  --font-sans: var(--font-manrope), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -129,39 +127,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Палитра и размеры Tailwind под деловой вид. Страницы написаны на классах
-   slate-*, blue-*, text-xs, text-sm, поэтому вид меняется здесь, в одном месте,
-   а не в сотне файлов. Мелкий текст крупнее стандартного: им пользуются люди
-   30–40+ лет, и 12 px им мелко. */
-@theme {
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.15rem;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.4rem;
-  --color-slate-50: #f4f6f8;
-  --color-slate-100: #ebeff3;
-  --color-slate-200: #dce2e8;
-  --color-slate-300: #c3ccd5;
-  --color-slate-400: #7b8996;
-  --color-slate-500: #51606e;
-  --color-slate-600: #3f4d5b;
-  --color-slate-700: #2b3a49;
-  --color-slate-800: #1d2d3f;
-  --color-slate-900: #14263b;
-  --color-slate-950: #0b1623;
-  --color-blue-50: #eef4fb;
-  --color-blue-100: #dfeaf7;
-  --color-blue-200: #bfd5ee;
-  --color-blue-300: #93b7e2;
-  --color-blue-400: #7fb0f0;
-  --color-blue-500: #3271ba;
-  --color-blue-600: #1a529e;
-  --color-blue-700: #16427f;
-  --color-blue-800: #143666;
-  --color-blue-900: #122c50;
-  --color-blue-950: #0b1b33;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -171,6 +136,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv03";
   }
 }
 
@@ -226,11 +192,4 @@
     outline: 2px solid color-mix(in oklab, var(--primary) 70%, transparent);
     outline-offset: 2px;
   }
-}
-
-/* Подписи 9–11 px остались от прежнего вида. Меньше 12 px текст не бывает. */
-@layer utilities {
-  .text-\[9px\],
-  .text-\[10px\] { font-size: 0.75rem; }
-  .text-\[11px\] { font-size: 0.78125rem; }
 }

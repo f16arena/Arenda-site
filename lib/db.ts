@@ -21,9 +21,8 @@ function createPrismaClient() {
   const isServerless = !!process.env.VERCEL
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    // DATABASE_SSL=off — только для локальной базы разработки (PGlite без TLS).
-    ssl: process.env.DATABASE_SSL === "off" ? false : { rejectUnauthorized: false },
-    max: Number(process.env.DATABASE_POOL_MAX) || (isServerless ? 3 : 5),
+    ssl: { rejectUnauthorized: false },
+    max: isServerless ? 3 : 5,
     idleTimeoutMillis: 10_000,
     // 30 сек на установку TLS — запас на сетевые задержки.
     connectionTimeoutMillis: 30_000,

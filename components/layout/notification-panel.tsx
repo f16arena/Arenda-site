@@ -165,8 +165,8 @@ export function NotificationPanel({
 
   return (
     <>
-      <div className="fixed inset-0 z-[55]" onClick={onClose} />
-      <div className="fixed inset-x-3 top-16 z-[60] flex max-h-[min(600px,75dvh)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="fixed inset-0 z-30" onClick={onClose} />
+      <div className="absolute right-0 top-8 z-40 flex max-h-[600px] w-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/50">
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {t("common.notificationPanel.title")}

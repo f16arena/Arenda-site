@@ -11,8 +11,7 @@ import {
   approvalLabel,
 } from "@/lib/approval"
 import { revalidatePath, revalidateTag } from "next/cache"
-import { getT, getTForUser } from "@/lib/i18n/server"
-import { notifyUser } from "@/lib/notify"
+import { getT } from "@/lib/i18n/server"
 
 const TRIAL_DAYS = 14
 
@@ -125,25 +124,6 @@ export async function approveOrganizationRegistration(orgId: string) {
     entityId: org.id,
     details: { type: "organization_registration", slug: org.slug, by: platform.userId },
   })
-
-  // Клиент ждёт именно этого письма: до подтверждения войти нельзя.
-  if (org.ownerUserId) {
-    try {
-      const { t: tOwner } = await getTForUser(org.ownerUserId)
-      await notifyUser({
-        userId: org.ownerUserId,
-        type: "SIGNUP_APPROVED",
-        title: tOwner("actions.approvals.approvedNotifyTitle"),
-        message: tOwner("actions.approvals.approvedNotifyText", {
-          company: org.name.replace(/[<>&]/g, " ").trim(),
-          days: TRIAL_DAYS,
-        }),
-        link: "/admin",
-      })
-    } catch (e) {
-      console.warn("[approvals] owner notify failed:", e instanceof Error ? e.message : e)
-    }
-  }
 
   revalidatePath("/superadmin")
   revalidatePath("/superadmin/orgs")

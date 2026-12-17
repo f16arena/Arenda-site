@@ -87,7 +87,7 @@ export function ChatView({ currentUserId, contacts, messagesByContact, showBroad
   }
 
   return (
-    <div className="grid grid-cols-[280px_1fr] gap-0 h-[calc(100dvh-18rem)] lg:h-[calc(100dvh-15rem)] bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+    <div className="grid grid-cols-[280px_1fr] gap-0 h-[calc(100vh-180px)] bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
       {/* Sidebar */}
       <div className="border-r border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">

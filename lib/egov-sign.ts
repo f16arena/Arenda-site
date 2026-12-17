@@ -37,6 +37,14 @@ export function egovQrContent(api1Url: string): string {
   return `${EGOV_DEEPLINK_PREFIX}${api1Url}`
 }
 
+/** Диплинк для того же устройства (Firebase Dynamic Link eGov Mobile). */
+export function egovDeeplink(api1Url: string, platform: "ios" | "android"): string {
+  const link = encodeURIComponent(api1Url)
+  return platform === "ios"
+    ? `https://mgovsign.page.link/?link=${link}&isi=1476128386&ibi=kz.egov.mobile`
+    : `https://mgovsign.page.link/?link=${link}&apn=kz.mobile.mgov`
+}
+
 export type EgovSignContract = {
   id: string
   number: string

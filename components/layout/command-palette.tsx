@@ -69,12 +69,6 @@ export function CommandPalette({ openSignal = 0 }: CommandPaletteProps) {
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  // Кнопка «Найти» открывает поиск и тогда, когда он уже загружен и закрыт.
-  const [seenSignal, setSeenSignal] = useState(openSignal)
-  if (seenSignal !== openSignal) {
-    setSeenSignal(openSignal)
-    setOpen(true)
-  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -171,7 +165,7 @@ export function CommandPalette({ openSignal = 0 }: CommandPaletteProps) {
 
           {showQuickPanels && (
             <>
-              <Command.Group heading={t("common.palette.groupGo")} className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1">
+              <Command.Group heading={t("common.palette.groupGo")} className="text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 px-2 py-1">
                 {QUICK_ACTIONS.map((a) => {
                   const Icon = a.icon
                   const label = t(`common.palette.go.${a.key}` as "common.palette.go.dashboard")
@@ -189,7 +183,7 @@ export function CommandPalette({ openSignal = 0 }: CommandPaletteProps) {
                 })}
               </Command.Group>
 
-              <Command.Group heading={t("common.palette.groupCreate")} className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1 mt-2">
+              <Command.Group heading={t("common.palette.groupCreate")} className="text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 px-2 py-1 mt-2">
                 {QUICK_CREATE.map((a) => {
                   const Icon = a.icon
                   const label = t(`common.palette.create.${a.key}` as "common.palette.create.contract")
@@ -207,7 +201,7 @@ export function CommandPalette({ openSignal = 0 }: CommandPaletteProps) {
                 })}
               </Command.Group>
 
-              <Command.Group heading={t("common.palette.groupAccount")} className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1 mt-2">
+              <Command.Group heading={t("common.palette.groupAccount")} className="text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 px-2 py-1 mt-2">
                 {SYSTEM_ACTIONS.map((a) => {
                   const Icon = a.icon
                   const label = t(`common.palette.account.${a.key}` as "common.palette.account.logout")
@@ -239,7 +233,7 @@ export function CommandPalette({ openSignal = 0 }: CommandPaletteProps) {
               <Command.Group
                 key={type}
                 heading={`${heading} (${list.length})`}
-                className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1"
+                className="text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 px-2 py-1"
               >
                 {list.map((item) => (
                   <Command.Item

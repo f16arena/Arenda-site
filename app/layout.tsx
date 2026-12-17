@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next"
-import { IBM_Plex_Sans } from "next/font/google"
+import { Manrope } from "next/font/google"
 import Script from "next/script"
 import { ThemedToaster } from "@/components/themed-toaster"
 import { ClientErrorMonitor } from "@/components/errors/client-error-monitor"
@@ -8,14 +8,15 @@ import { themeInitScript } from "@/components/theme-toggle"
 import { localeInitScript } from "@/lib/i18n/config"
 import "./globals.css"
 
-// IBM Plex Sans — спокойный деловой шрифт с полной кириллицей.
+// Manrope — современный, минималистичный, премиальный sans-serif с
+// отличной кириллицей. Цифры — табличные (хорошо для финансов).
 // cyrillic-ext — казахские Ә Ғ Қ Ң Ө Ұ Ү Һ І: без него они рисовались бы
 // запасным шрифтом, и слово выглядело бы собранным из разных букв.
-const plex = IBM_Plex_Sans({
-  variable: "--font-plex",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 })
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://commrent.kz"
@@ -72,7 +73,7 @@ export const metadata: Metadata = {
 
 // В Next.js 16 themeColor вынесен из metadata в отдельный viewport export
 export const viewport: Viewport = {
-  themeColor: "#14263b",
+  themeColor: "#0f172a",
 }
 
 export default function RootLayout({
@@ -81,7 +82,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="kk" className={`${plex.variable} h-full`} suppressHydrationWarning>
+    <html lang="kk" className={`${manrope.variable} h-full`} suppressHydrationWarning>
       <head>
         <Script
           id="theme-init"
